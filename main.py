@@ -36,17 +36,19 @@ with open(absolute_path + 'config.json', 'r') as f:
 	CODE_CHANNEL = data['code_channel']
 	CARD_SPAM_CHANNEL = data['card_spam_channel']
 	MODERATION_CHANNEL = data['moderation_channel']
+	SELF_VERIFY_CHANNEL = data['self_verify_channel']
 	
 	f.close()
 
 # NOTICE: Uncomment these variables if testing on the test server
-# GENSOC_SERVER = 962970271545982986 
+# GENSOC_SERVER = 962970271545982986
 # CARD_SPAM_CHANNEL = 1158232410299846747
 # VERIFICATION_CHANNEL = 986440303655399454
 # MODERATION_CHANNEL = 1181463563722833961
 # WELCOME_CHANNEL = 962970271545982989
 # CODE_CHANNEL = 1275044091486539804
 # COUNTING_CHANNEL = 1134332956102643742
+# SELF_VERIFY_CHANNEL = 1584058723867820253
 
 CHAT_INTERVAL = 300 # 5 minute cooldown for chat primojem
 CHAT_PRIMOJEM = 50
@@ -138,11 +140,28 @@ async def on_message(message):
 
 	##### This section deals with card spam #######################
 	if (message.channel.id == CARD_SPAM_CHANNEL and not message.author.bot):
-		all_matches = re.findall("<:\w*[Cc][Aa][Rr][Dd]\w*:[0-9]+>", message.content) # Change regex to suit needs
+		all_matches = re.findall(r"<:\w*[Cc][Aa][Rr][Dd]\w*:[0-9]+>", message.content) # Change regex to suit needs
 		if len(all_matches) != 0:
 			data = helper.read_file("config.json")
 			data["card_spam_counter"] += len(all_matches)
 			helper.write_file("config.json", data)
+
+	##### This section deals with scammers in self-verify #######################
+	if (message.channel.id == SELF_VERIFY_CHANNEL and not message.author.bot):
+		content = message.content.lower()
+		spam_keywords = ["free", "giving", "giveaway", "sell"]
+		if any(keyword in content for keyword in spam_keywords) and "dm" in content:
+			# Give potential scammer the spammer role
+			spammer_role = discord.utils.get(message.guild.roles, name="Spammer")
+			await message.author.add_roles(spammer_role)
+
+			# Delete the message and send alert to moderators
+			await message.delete()
+			channel = client.get_channel(MODERATION_CHANNEL)
+			await channel.send(
+									f"Potential scammer {message.author.mention}'s message has been deleted from <#{message.channel.id}> \n"
+									f"```{message.content}```"
+			)
 
 @client.event
 async def on_message_delete(message):
