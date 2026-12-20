@@ -162,6 +162,10 @@ async def on_message(message):
 									f"Potential scammer {message.author.mention}'s message has been deleted from <#{message.channel.id}> \n"
 									f"```{message.content}```"
 			)
+			print(
+				f"Potential scammer {message.author.display_name}'s message has been deleted\n"
+				f"```{message.content}```"
+			)
 
 @client.event
 async def on_message_delete(message):
